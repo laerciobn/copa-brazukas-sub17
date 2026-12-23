@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Copa Brazukas Sub-17 — Controle da Viagem</title>
+<meta name="theme-color" content="#0b5d3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--green:#0b5d3b;--green2:#0e7a4d;--gold:#f5b301;--bg:#f4f6f4;--card:#fff;--text:#17211b;--muted:#66736a;--line:#dfe6e0;--red:#c62828;--amber:#b26a00;--blue:#1565c0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px}
+header{background:linear-gradient(135deg,var(--green),#083d27);color:#fff;padding:16px 16px 12px;position:sticky;top:0;z-index:20}
+header h1{font-size:20px;margin:0}header p{margin:3px 0 0;opacity:.88;font-size:13px}
+main{max-width:860px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.card h2{font-size:17px;margin:0 0 10px}.card h3{font-size:15px;margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#eef6f1;border-radius:14px;padding:12px}.stat b{font-size:24px;display:block}.stat span{font-size:12px;color:var(--muted)}
+button,.btn{background:var(--green2);color:#fff;border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:650;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+button.secondary,.btn.secondary{background:#e8efe9;color:var(--green)}button.danger{background:#fdecec;color:var(--red)}button.gold{background:var(--gold);color:#241a00}button.small{padding:7px 10px;font-size:13px;border-radius:9px}button:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd6cd;border-radius:11px;font-size:15px;background:#fff;color:var(--text)}
+label{font-size:13px;font-weight:650;color:#39463d;display:block;margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>.noflex{flex:0 0 auto}
+.muted{color:var(--muted);font-size:13px}.small{font-size:13px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:750;background:#e8efe9;color:var(--green)}
+.badge.ok{background:#e2f4e7;color:#116b3a}.badge.miss{background:#fdecec;color:var(--red)}.badge.warn{background:#fff3d6;color:var(--amber)}
+.item{border-top:1px solid var(--line);padding:11px 0}.item:first-of-type{border-top:0}
+.item .title{font-weight:750}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+progress{width:100%;height:12px;accent-color:var(--green2)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;overflow-x:auto;z-index:30;padding:6px env(safe-area-inset-bottom)}
+nav button{background:transparent;color:var(--muted);flex:1 0 74px;flex-direction:column;gap:2px;font-size:11px;padding:7px 2px;border-radius:10px}
+nav button.active{background:#e2f4e7;color:var(--green)}nav .ico{font-size:20px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}.check:first-of-type{border-top:0}
+.check input{width:22px;height:22px;flex:0 0 auto;margin-top:1px;accent-color:var(--green2)}
+.done{text-decoration:line-through;color:var(--muted)}
+.sos{background:#c62828;color:#fff}.sos h2{color:#fff}.sos .muted{color:#ffd9d9}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(94vw,620px);width:100%}dialog::backdrop{background:rgba(0,0,0,.45)}
+.dialog-body{padding:18px;max-height:86vh;overflow:auto}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 20px}
+.search{margin-bottom:10px}.hidden{display:none!important}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:5px 10px;font-size:14px}.kv dt{color:var(--muted);font-weight:650}.kv dd{margin:0}
+@media(max-width:520px){.kv{grid-template-columns:105px 1fr}header h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ Copa Brazukas Sub-17</h1>
+  <p id="tripSubtitle">Controle da viagem e dos atletas</p>
+</header>
+<main id="app"></main>
+<footer>Dados salvos só neste aparelho/navegador · Faça backup · <span id="version"></span></footer>
+<nav id="nav"></nav>
+<dialog id="dlg"><div class="dialog-body" id="dlgBody"></div></dialog>
+<input type="file" id="filePicker" class="hidden">
+<script>
+"use strict";
+const VERSION="v1.0.0";
+const LS_KEY="copa-brazukas-sub17-v1";
+const DOC_TYPES=["RG/CPF","Autorização de viagem","Termo de imagem","Ficha médica","Carteirinha da copa"];
+const BAG_ITEMS=["Uniforme de jogo","Uniforme de treino/viagem","Chuteira","Caneleira","Meião","Tênis","Chinelo","Roupa íntima","Pijama","Toalha","Higiene pessoal","Protetor solar","Garrafa de água","Documento original"];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>(Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const digits=s=>String(s||"").replace(/\D/g,"");
+const waLink=(phone,text)=>{const d=digits(phone);if(!d)return"#";const n=d.startsWith("55")?d:"55"+d;return"https://wa.me/"+n+(text?"?text="+encodeURIComponent(text):"");};
+const todayISO=()=>new Date().toISOString().slice(0,10);
+function defaultState(){return{
+ trip:{name:"Copa Brazukas Sub-17",start:"2027-01-15",end:"2027-01-24",places:"Cruz, Bela Cruz e Acaraú-CE",departure:"15/01 às 04:00 — Posto Bola, Av. Kennedy",arrival:"Chegada prevista 11:00–12:00",returnInfo:"24/01, horário a definir — desembarque no Campo do Satélite",bus:"Ônibus 50 lugares: 25 Napoli à direita, 25 Jovem Esperança à esquerda",lodging:"",hospital:"",notes:""},
+ athletes:[],calls:[],games:[],diary:[],meds:[],moneyTx:[],
+ checklist:[
+  {id:uid(),cat:"Transporte",text:"Chamada de embarque na saída",done:false},
+  {id:uid(),cat:"Transporte",text:"Poltronas definidas pelos professores, sem troca de assento",done:false},
+  {id:uid(),cat:"Paradas",text:"Campo Maior — banheiro + chamada de volta",done:false},
+  {id:uid(),cat:"Paradas",text:"Piripiri — banheiro + chamada de volta",done:false},
+  {id:uid(),cat:"Paradas",text:"São João da Fronteira — banheiro + chamada de volta",done:false},
+  {id:uid(),cat:"Paradas",text:"Tianguá — café + chamada de volta",done:false},
+  {id:uid(),cat:"Paradas",text:"Sobral — lanche, se necessário + chamada de volta",done:false},
+  {id:uid(),cat:"Alimentação",text:"Café da manhã preparado na escola",done:false},
+  {id:uid(),cat:"Alimentação",text:"Almoço servido em prato",done:false},
+  {id:uid(),cat:"Alimentação",text:"Jantar servido em prato",done:false},
+  {id:uid(),cat:"Alojamento",text:"Quartos/alojamento definidos",done:false},
+  {id:uid(),cat:"Alojamento",text:"Recolhimento de celulares e silêncio no alojamento",done:false},
+  {id:uid(),cat:"Documentos",text:"Conferir documentos e autorizações de todos",done:false},
+  {id:uid(),cat:"Custos",text:"Registrar custos da viagem",done:false},
+  {id:uid(),cat:"Materiais",text:"Uniformes e equipamentos conferidos",done:false}
+ ],
+ rules:["Cabelo pintado e risco na sobrancelha proibidos","Recolhimento de celulares e silêncio no alojamento","Não sair da escola/alojamento sem autorização","Tolerância zero a álcool, cigarro e vape","Sem automedicação","Sem delivery fora do cardápio na véspera de jogo","Sigilo de escalação e tática","Respeitar colegas, comissão, adversários e funcionários","Cuidar dos uniformes e materiais da delegação"],
+ cartilha:"Cartilha de bons modos — Copa Brazukas Sub-17\n\n1. Respeitar colegas, professores, adversários, arbitragem e funcionários.\n2. Cumprir horários de chamada, refeições, treinos e jogos.\n3. Não sair do alojamento/escola sem autorização da comissão.\n4. Manter silêncio no alojamento e entregar o celular quando solicitado.\n5. Tolerância zero a álcool, cigarro e vape.\n6. Não tomar remédio por conta própria; avisar a comissão.\n7. Cuidar da alimentação, hidratação e sono.\n8. Zelar por uniformes, materiais e instalações.\n9. Não divulgar escalação ou tática.\n10. Qualquer problema, procurar imediatamente a comissão.",
+ pinHash:"",pinLocked:false
+};}
+let state;
+try{state=JSON.parse(localStorage.getItem(LS_KEY))||defaultState();}catch(e){state=defaultState();}
+if(!state.trip)state=Object.assign(defaultState(),state);
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(state));}
+let view="painel",selectedAthlete=null,searchTerm="",callSessionId=null;
+const $=s=>document.querySelector(s);
+function athlete(id){return state.athletes.find(a=>a.id===id);}
+function docStatus(a){const docs=a.docs||{};const ok=DOC_TYPES.filter(d=>docs[d]&&docs[d].ok).length;return{ok,total:DOC_TYPES.length,missing:DOC_TYPES.filter(d=>!(docs[d]&&docs[d].ok))};}
+function bagStatus(a){const bag=a.bag||{};const ok=BAG_ITEMS.filter(i=>bag[i]).length;return{ok,total:BAG_ITEMS.length};}
+function balance(id){return state.moneyTx.filter(t=>t.athleteId===id).reduce((s,t)=>s+(t.type==="in"?Number(t.value)||0:-(Number(t.value)||0)),0);}
+function sensitiveLocked(){return state.pinHash&&state.pinLocked;}
+
+/* Arquivos anexados (documentos e fotos) ficam no IndexedDB deste aparelho */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("copa-brazukas-files",1);r.onupgradeneeded=()=>r.result.createObjectStore("files",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function filePut(rec){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").put(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+async function fileGet(id){const db=await idb();return new Promise((res,rej)=>{const rq=db.transaction("files").objectStore("files").get(id);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error);});}
+async function fileDel(id){const db=await idb();return new Promise(res=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(id);tx.oncomplete=res;tx.onerror=res;});}
+async function openFile(id){const rec=await fileGet(id);if(!rec){alert("Arquivo não encontrado neste aparelho.");return;}const url=URL.createObjectURL(rec.blob);window.open(url,"_blank");setTimeout(()=>URL.revokeObjectURL(url),60000);}
+function pickFile(cb){const inp=$("#filePicker");inp.value="";inp.onchange=()=>{if(inp.files[0])cb(inp.files[0]);};inp.click();}
+
+const NAV=[["painel","🏠","Painel"],["atletas","👥","Atletas"],["chamada","📋","Chamada"],["viagem","🧳","Viagem"],["jogos","⚽","Jogos"],["cartilha","📖","Cartilha"],["diario","📸","Diário"],["mais","➕","Mais"]];
+function renderNav(){$("#nav").innerHTML=NAV.map(n=>`<button data-view="${n[0]}" class="${view===n[0]?"active":""}"><span class="ico">${n[1]}</span>${n[2]}</button>`).join("");
+ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{view=b.dataset.view;selectedAthlete=null;render();window.scrollTo(0,0);});}
+function render(){$("#version").textContent=VERSION;$("#tripSubtitle").textContent=`${state.trip.name} · ${fmtDate(state.trip.start)} a ${fmtDate(state.trip.end)} · ${state.trip.places}`;renderNav();
+ const fn={painel:vPainel,atletas:vAtletas,chamada:vChamada,viagem:vViagem,jogos:vJogos,cartilha:vCartilha,diario:vDiario,mais:vMais}[view]||vPainel;
+ $("#app").innerHTML=fn();bind();}
+function fmtDate(iso){if(!iso)return"—";const p=iso.split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:iso;}
+function emptyAthletes(msg){return `<div class="card"><h2>Nenhum atleta cadastrado</h2><p class="muted">${msg||"Cadastre os atletas para começar a controlar documentos, chamada, saúde e contatos."}</p><button data-act="new-athlete">+ Cadastrar atleta</button></div>`;}
+
+function vPainel(){
+ const total=state.athletes.length;
+ const docsPend=state.athletes.filter(a=>docStatus(a).missing.length).length;
+ const cartLida=state.athletes.filter(a=>a.cartilhaAtleta&&a.cartilhaResp).length;
+ const chk=state.checklist.filter(i=>i.done).length;
+ const lastCall=state.calls[state.calls.length-1];
+ const missingCall=lastCall?state.athletes.filter(a=>lastCall.marks[a.id]!=="present").length:0;
+ return `
+ <div class="card"><h2>🚌 ${esc(state.trip.name)}</h2>
+  <dl class="kv">
+   <dt>Período</dt><dd>${fmtDate(state.trip.start)} a ${fmtDate(state.trip.end)} · ${esc(state.trip.places)}</dd>
+   <dt>Ida</dt><dd>${esc(state.trip.departure)}</dd>
+   <dt>Chegada</dt><dd>${esc(state.trip.arrival)}</dd>
+   <dt>Retorno</dt><dd>${esc(state.trip.returnInfo)}</dd>
+   <dt>Ônibus</dt><dd>${esc(state.trip.bus)}</dd>
+   ${state.trip.lodging?`<dt>Alojamento</dt><dd>${esc(state.trip.lodging)}</dd>`:""}
+  </dl>
+  <div class="actions"><button class="secondary small" data-act="edit-trip">Editar viagem</button>
+  <button class="small" data-view-go="chamada">Fazer chamada</button>
+  <button class="danger small" data-act="sos">🚨 Emergência</button></div>
+ </div>
+ <div class="grid">
+  <div class="stat"><b>${total}</b><span>atletas cadastrados</span></div>
+  <div class="stat"><b>${docsPend}</b><span>com documento pendente</span></div>
+  <div class="stat"><b>${cartLida}/${total}</b><span>cartilha confirmada</span></div>
+  <div class="stat"><b>${chk}/${state.checklist.length}</b><span>checklist da viagem</span></div>
+ </div>
+ <div class="card"><h2>⚠️ Pendências</h2>
+  ${total===0?`<p class="muted">Comece cadastrando os atletas.</p><button data-act="new-athlete">+ Cadastrar atleta</button>`:""}
+  ${state.athletes.filter(a=>docStatus(a).missing.length).map(a=>`<div class="item"><span class="title">${esc(a.name)}</span> <span class="badge miss">falta: ${esc(docStatus(a).missing.join(", "))}</span></div>`).join("")}
+  ${lastCall?`<div class="item">Última chamada: <b>${esc(lastCall.title)}</b> — ${missingCall===0?'<span class="badge ok">todos presentes</span>':`<span class="badge miss">${missingCall} faltando</span>`}</div>`:""}
+  ${total&&!docsPend?`<p class="muted">Documentos de todos conferidos. ✅</p>`:""}
+ </div>
+ <div class="card"><h2>📣 Avisos rápidos</h2>
+  <div class="actions">
+   <button class="secondary small" data-act="notice" data-kind="saida">Aviso de saída</button>
+   <button class="secondary small" data-act="notice" data-kind="chegada">Aviso de chegada</button>
+   <button class="secondary small" data-act="notice" data-kind="jogo">Aviso de jogo</button>
+   <button class="secondary small" data-act="notice" data-kind="retorno">Aviso de retorno</button>
+  </div>
+  <p class="muted">Gera o texto pronto para copiar ou enviar no WhatsApp dos responsáveis.</p>
+ </div>`;
+}
+
+function vAtletas(){
+ if(selectedAthlete&&athlete(selectedAthlete))return vAthleteDetail(athlete(selectedAthlete));
+ const list=state.athletes.filter(a=>(a.name+" "+(a.team||"")+" "+(a.position||"")).toLowerCase().includes(searchTerm.toLowerCase()));
+ return `<div class="card"><h2>👥 Atletas (${state.athletes.length})</h2>
+  <input class="search" id="search" placeholder="Buscar por nome, equipe ou posição" value="${esc(searchTerm)}">
+  <button data-act="new-athlete">+ Novo atleta</button></div>
+  ${state.athletes.length===0?emptyAthletes():""}
+  ${list.map(a=>{const d=docStatus(a);return `<div class="card"><div class="row"><div><div class="title" style="font-weight:800;font-size:17px">${esc(a.name)}</div>
+   <div class="muted">${esc(a.team||"")} ${a.position?"· "+esc(a.position):""} ${a.shirt?"· Camisa "+esc(a.shirt):""} ${a.seat?"· Poltrona "+esc(a.seat):""}</div>
+   <div style="margin-top:6px"><span class="badge ${d.missing.length?"miss":"ok"}">Documentos ${d.ok}/${d.total}</span>
+   <span class="badge ${a.cartilhaAtleta&&a.cartilhaResp?"ok":"warn"}">Cartilha ${a.cartilhaAtleta&&a.cartilhaResp?"OK":"pendente"}</span></div></div>
+   <button class="noflex" data-act="open-athlete" data-id="${a.id}">Abrir</button></div></div>`;}).join("")}`;
+}
+function contactButtons(name,phone,label){
+ if(!phone)return `<div class="item"><span class="title">${label}:</span> <span class="muted">${esc(name||"não informado")}</span></div>`;
+ return `<div class="item"><span class="title">${label}:</span> ${esc(name||"")} · ${esc(phone)}
+  <div class="actions"><a class="btn small secondary" href="tel:${digits(phone)}">📞 Ligar</a>
+  <a class="btn small" target="_blank" rel="noopener" href="${waLink(phone)}">WhatsApp</a></div></div>`;
+}
+function vAthleteDetail(a){
+ const d=docStatus(a),bag=bagStatus(a),locked=sensitiveLocked();
+ return `<div class="card"><button class="secondary small" data-act="back-athletes">← Atletas</button>
+  <h2 style="margin-top:10px">${esc(a.name)}</h2>
+  <dl class="kv">
+   <dt>Equipe</dt><dd>${esc(a.team||"—")}</dd><dt>Posição</dt><dd>${esc(a.position||"—")}</dd>
+   <dt>Camisa</dt><dd>${esc(a.shirt||"—")}</dd><dt>Poltrona</dt><dd>${esc(a.seat||"—")}</dd>
+   <dt>Quarto</dt><dd>${esc(a.room||"—")}</dd><dt>Uniforme</dt><dd>${esc(a.uniformSize||"—")} · Chuteira ${esc(a.shoeSize||"—")}</dd>
+   <dt>Mesada</dt><dd>${money(balance(a.id))}</dd>
+  </dl>
+  <div class="actions"><button class="small" data-act="edit-athlete" data-id="${a.id}">Editar ficha</button>
+  <button class="danger small" data-act="del-athlete" data-id="${a.id}">Excluir</button></div></div>
+
+ <div class="card"><h2>📞 Contatos</h2>
+  ${contactButtons(a.name,a.phone,"Atleta")}
+  ${contactButtons(a.fatherName,a.fatherPhone,"Pai")}
+  ${contactButtons(a.motherName,a.motherPhone,"Mãe/Responsável")}
+  ${contactButtons(a.emergencyName,a.emergencyPhone,"Emergência")}
+ </div>
+
+ <div class="card"><h2>🗂️ Documentos (${d.ok}/${d.total})</h2>
+  ${locked?`<p class="muted">🔒 Documentos protegidos por PIN.</p><button data-act="unlock">Desbloquear</button>`:
+  DOC_TYPES.map(doc=>{const info=(a.docs||{})[doc]||{};return `<div class="item"><span class="title">${esc(doc)}</span>
+   <span class="badge ${info.ok?"ok":"miss"}">${info.ok?"OK":"FALTA"}</span>
+   ${info.fileName?`<div class="muted">Anexo: ${esc(info.fileName)}</div>`:""}
+   <div class="actions">
+    <button class="small secondary" data-act="toggle-doc" data-id="${a.id}" data-doc="${esc(doc)}">${info.ok?"Marcar falta":"Marcar OK"}</button>
+    <button class="small" data-act="attach-doc" data-id="${a.id}" data-doc="${esc(doc)}">📎 Anexar foto/PDF</button>
+    ${info.fileId?`<button class="small secondary" data-act="open-file" data-file="${info.fileId}">Ver anexo</button>
+    <button class="small danger" data-act="del-file" data-id="${a.id}" data-doc="${esc(doc)}">Remover anexo</button>`:""}
+   </div></div>`;}).join("")}
+  <p class="muted">Anexos ficam só neste aparelho. Faça backup para não perder.</p></div>
+
+ <div class="card"><h2>🏥 Saúde e emergência</h2>
+  ${locked?`<p class="muted">🔒 Saúde protegida por PIN.</p><button data-act="unlock">Desbloquear</button>`:
+  `<dl class="kv"><dt>Tipo sanguíneo</dt><dd>${esc(a.blood||"—")}</dd>
+   <dt>Alergias</dt><dd>${esc(a.allergies||"—")}</dd><dt>Medicamentos</dt><dd>${esc(a.meds||"—")}</dd>
+   <dt>Plano de saúde</dt><dd>${esc(a.healthPlan||"—")}</dd><dt>Restrições</dt><dd>${esc(a.restrictions||"—")}</dd>
+   <dt>Lesões/obs.</dt><dd>${esc(a.healthNotes||"—")}</dd></dl>
+   <div class="actions"><button class="danger small" data-act="sos-athlete" data-id="${a.id}">🚨 Ficha de emergência</button></div>`}
+ </div>
+
+ <div class="card"><h2>🎒 Mala e uniforme (${bag.ok}/${bag.total})</h2>
+  <progress value="${bag.ok}" max="${bag.total}"></progress>
+  ${BAG_ITEMS.map(i=>`<label class="check"><input type="checkbox" data-bag="${esc(i)}" data-id="${a.id}" ${(a.bag||{})[i]?"checked":""}><span class="${(a.bag||{})[i]?"done":""}">${esc(i)}</span></label>`).join("")}
+ </div>
+
+ <div class="card"><h2>💰 Mesada / Pix — saldo ${money(balance(a.id))}</h2>
+  <div class="row"><input id="moneyValue" type="number" step="0.01" min="0" placeholder="Valor">
+  <select id="moneyType"><option value="in">Recebeu</option><option value="out">Gastou</option></select>
+  <select id="moneyMethod"><option>Pix</option><option>Dinheiro</option><option>Cartão</option></select></div>
+  <label>Descrição</label><input id="moneyDesc" placeholder="Ex.: mesada dos pais, lanche">
+  <div class="actions"><button class="small" data-act="add-money" data-id="${a.id}">Lançar</button></div>
+  ${state.moneyTx.filter(t=>t.athleteId===a.id).slice().reverse().map(t=>`<div class="item">${fmtDate(t.date)} · ${t.type==="in"?"➕":"➖"} ${money(t.value)} (${esc(t.method)}) ${esc(t.desc||"")}
+   <button class="small danger" data-act="del-money" data-tx="${t.id}">Excluir</button></div>`).join("")}
+ </div>`;
+}
+
+function vChamada(){
+ if(!state.athletes.length)return emptyAthletes("Cadastre os atletas para fazer a chamada.");
+ const s=state.calls.find(c=>c.id===callSessionId)||state.calls[state.calls.length-1];
+ return `<div class="card"><h2>📋 Chamada</h2>
+  <label>Nova chamada</label>
+  <div class="row"><select id="callKind"><option>Embarque</option><option>Parada</option><option>Alojamento</option><option>Campo</option><option>Refeição</option><option>Retorno</option><option>Outra</option></select>
+  <input id="callTitle" placeholder="Ex.: Parada em Piripiri"></div>
+  <div class="actions"><button data-act="new-call">Iniciar chamada</button></div>
+  ${state.calls.length?`<label>Chamadas anteriores</label><select id="callSelect">${state.calls.slice().reverse().map(c=>`<option value="${c.id}" ${s&&c.id===s.id?"selected":""}>${esc(c.title)} — ${esc(c.when)}</option>`).join("")}</select>`:""}
+ </div>
+ ${s?`<div class="card"><h2>${esc(s.title)}</h2><p class="muted">${esc(s.when)} · Toque para marcar presente/falta.</p>
+  ${state.athletes.map(a=>{const m=s.marks[a.id];return `<div class="item"><div class="row"><div><span class="title">${esc(a.name)}</span>
+   <div class="muted">${esc(a.team||"")} ${a.seat?"· Poltrona "+esc(a.seat):""}</div></div>
+   <button class="noflex small ${m==="present"?"":"secondary"}" data-act="mark" data-call="${s.id}" data-id="${a.id}" data-mark="present">✅ Presente</button>
+   <button class="noflex small ${m==="absent"?"danger":"secondary"}" data-act="mark" data-call="${s.id}" data-id="${a.id}" data-mark="absent">❌ Falta</button></div></div>`;}).join("")}
+  <h3>Faltando / sem marcar</h3>
+  ${state.athletes.filter(a=>s.marks[a.id]!=="present").map(a=>`<div class="item">⚠️ ${esc(a.name)}
+   ${(a.motherPhone||a.fatherPhone)?`<a class="btn small" target="_blank" rel="noopener" href="${waLink(a.motherPhone||a.fatherPhone,"Olá, aqui é da comissão da Copa Brazukas Sub-17. Estamos fazendo a chamada ("+s.title+") e precisamos confirmar onde está o atleta "+a.name+".")}">WhatsApp responsável</a>`:""}</div>`).join("")||'<p class="muted">Todos presentes. ✅</p>'}
+  <div class="actions"><button class="danger small" data-act="del-call" data-call="${s.id}">Excluir chamada</button></div></div>`:""}`;
+}
+function vViagem(){
+ const cats=[...new Set(state.checklist.map(i=>i.cat))];
+ const done=state.checklist.filter(i=>i.done).length;
+ return `<div class="card"><h2>🧳 Checklist da viagem (${done}/${state.checklist.length})</h2>
+  <progress value="${done}" max="${state.checklist.length||1}"></progress>
+  <p class="muted">Funciona sem internet: fica salvo neste aparelho.</p></div>
+  ${cats.map(cat=>`<div class="card"><h2>${esc(cat)}</h2>
+   ${state.checklist.filter(i=>i.cat===cat).map(i=>`<label class="check"><input type="checkbox" data-check="${i.id}" ${i.done?"checked":""}>
+    <span class="${i.done?"done":""}">${esc(i.text)}</span></label>
+    <button class="small danger" data-act="del-check" data-id="${i.id}">Excluir item</button>`).join("")}</div>`).join("")}
+  <div class="card"><h2>+ Novo item</h2>
+   <label>Categoria</label><input id="checkCat" placeholder="Ex.: Transporte, Custos, Materiais">
+   <label>Item</label><input id="checkText" placeholder="Descreva o item">
+   <div class="actions"><button data-act="add-check">Adicionar</button></div></div>
+  <div class="card"><h2>📜 Regras da delegação</h2>
+   ${state.rules.map((r,i)=>`<div class="item">${i+1}. ${esc(r)} <button class="small danger" data-act="del-rule" data-i="${i}">Excluir</button></div>`).join("")}
+   <label>Nova regra</label><input id="ruleText" placeholder="Descreva a regra">
+   <div class="actions"><button data-act="add-rule">Adicionar regra</button></div></div>`;
+}
+function vJogos(){
+ return `<div class="card"><h2>⚽ Jogos e escalação</h2>
+  <label>Data</label><input id="gameDate" type="date" value="${state.trip.start}">
+  <label>Hora / concentração</label><input id="gameTime" placeholder="Ex.: jogo 15:00, concentração 13:30">
+  <label>Adversário</label><input id="gameOpponent" placeholder="Nome do adversário">
+  <label>Local</label><input id="gamePlace" placeholder="Cidade / campo">
+  <div class="actions"><button data-act="add-game">+ Adicionar jogo</button></div></div>
+  ${state.games.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(g=>vGame(g)).join("")||'<div class="card"><p class="muted">Nenhum jogo cadastrado ainda.</p></div>'}`;
+}
+function vGame(g){
+ const line=g.lineup||{};
+ return `<div class="card"><h2>${fmtDate(g.date)} ${esc(g.time||"")} — vs ${esc(g.opponent||"a definir")}</h2>
+  <p class="muted">${esc(g.place||"")} ${g.result?"· Resultado: "+esc(g.result):""}</p>
+  <label>Resultado</label><div class="row"><input id="result-${g.id}" value="${esc(g.result||"")}" placeholder="Ex.: Napoli 2 x 1 Adversário">
+  <button class="noflex small" data-act="save-result" data-game="${g.id}">Salvar</button></div>
+  <h3>Escalação</h3>
+  ${state.athletes.length?state.athletes.map(a=>{const l=line[a.id]||{};return `<div class="item"><span class="title">${esc(a.name)}</span>
+   <span class="muted">${esc(a.position||"")}</span>
+   <div class="row"><select data-lineup="${g.id}" data-id="${a.id}">
+     <option value="" ${!l.role?"selected":""}>Fora</option>
+     <option value="titular" ${l.role==="titular"?"selected":""}>Titular</option>
+     <option value="banco" ${l.role==="banco"?"selected":""}>Banco</option></select>
+    <input type="number" min="0" placeholder="Min" value="${l.minutes??""}" data-stat="minutes" data-game="${g.id}" data-id="${a.id}">
+    <input type="number" min="0" placeholder="Gols" value="${l.goals??""}" data-stat="goals" data-game="${g.id}" data-id="${a.id}">
+    <input type="number" min="0" placeholder="Cartões" value="${l.cards??""}" data-stat="cards" data-game="${g.id}" data-id="${a.id}"></div></div>`;}).join(""):'<p class="muted">Cadastre atletas para escalar.</p>'}
+  <div class="actions"><button class="danger small" data-act="del-game" data-game="${g.id}">Excluir jogo</button></div></div>`;
+}
+
+function vCartilha(){
+ const read=state.athletes.filter(a=>a.cartilhaAtleta&&a.cartilhaResp).length;
+ return `<div class="card"><h2>📖 Cartilha de bons modos</h2>
+  <p><span class="badge ${read===state.athletes.length&&read?"ok":"warn"}">${read}/${state.athletes.length} confirmaram</span></p>
+  <pre style="white-space:pre-wrap;font-family:inherit;background:#f7faf7;border:1px solid var(--line);border-radius:12px;padding:12px">${esc(state.cartilha)}</pre>
+  <div class="actions"><button class="secondary small" data-act="copy-cartilha">Copiar cartilha</button>
+  <button class="small" data-act="edit-cartilha">Editar cartilha</button></div></div>
+  ${state.athletes.length?`<div class="card"><h2>Confirmações</h2>
+   ${state.athletes.map(a=>`<div class="item"><span class="title">${esc(a.name)}</span>
+    <div class="actions">
+     <button class="small ${a.cartilhaAtleta?"":"secondary"}" data-act="toggle-cartilha" data-id="${a.id}" data-who="atleta">${a.cartilhaAtleta?"✅":"⬜"} Atleta: Li e concordo</button>
+     <button class="small ${a.cartilhaResp?"":"secondary"}" data-act="toggle-cartilha" data-id="${a.id}" data-who="resp">${a.cartilhaResp?"✅":"⬜"} Responsável confirmou</button>
+     ${!(a.cartilhaAtleta&&a.cartilhaResp)&&(a.motherPhone||a.fatherPhone)?`<a class="btn small" target="_blank" rel="noopener" href="${waLink(a.motherPhone||a.fatherPhone,"Olá! Segue a cartilha de bons modos da Copa Brazukas Sub-17 para leitura e confirmação:\n\n"+state.cartilha)}">Cobrar no WhatsApp</a>`:""}
+    </div></div>`).join("")}</div>`:emptyAthletes()}`;
+}
+function vDiario(){
+ return `<div class="card"><h2>📸 Diário da viagem para os pais</h2>
+  <label>Data</label><input id="diaryDate" type="date" value="${todayISO()}">
+  <label>Título</label><input id="diaryTitle" placeholder="Ex.: Chegamos bem!">
+  <label>Texto</label><textarea id="diaryText" rows="3" placeholder="Conte como foi o dia..."></textarea>
+  <div class="actions"><button data-act="add-diary">+ Adicionar ao diário</button></div></div>
+  ${state.diary.slice().reverse().map(d=>`<div class="card"><h2>${fmtDate(d.date)} — ${esc(d.title)}</h2>
+   <p>${esc(d.text)}</p>
+   ${d.photoName?`<p class="muted">Foto: ${esc(d.photoName)}</p>`:""}
+   <div class="actions">
+    <button class="small secondary" data-act="attach-diary-photo" data-id="${d.id}">📎 Anexar foto</button>
+    ${d.photoId?`<button class="small secondary" data-act="open-file" data-file="${d.photoId}">Ver foto</button>`:""}
+    <button class="small" data-act="share-diary" data-id="${d.id}">Copiar para WhatsApp</button>
+    <button class="small danger" data-act="del-diary" data-id="${d.id}">Excluir</button>
+   </div></div>`).join("")}`;
+}
+function vMais(){
+ const medsToday=state.meds.filter(m=>m.date===todayISO());
+ return `<div class="card sos"><h2>🚨 Emergência</h2>
+  <p class="muted">Alojamento: ${esc(state.trip.lodging||"não informado")} · Hospital próximo: ${esc(state.trip.hospital||"não informado")}</p>
+  <button class="gold" data-act="sos">Abrir ficha de emergência</button></div>
+
+ <div class="card"><h2>💊 Remédios e cuidados de hoje</h2>
+  <label>Atleta</label><select id="medAthlete">${state.athletes.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+  <label>Remédio/cuidado e horário</label><input id="medText" placeholder="Ex.: antialérgico às 20:00">
+  <div class="actions"><button data-act="add-med" ${state.athletes.length?"":"disabled"}>+ Adicionar</button></div>
+  ${medsToday.map(m=>{const a=athlete(m.athleteId);return `<label class="check"><input type="checkbox" data-med="${m.id}" ${m.done?"checked":""}>
+   <span class="${m.done?"done":""}"><b>${esc(a?a.name:"")}</b> — ${esc(m.text)}</span></label>`;}).join("")||'<p class="muted">Nada para hoje.</p>'}
+ </div>
+
+ <div class="card"><h2>📣 Avisos aos responsáveis</h2>
+  <div class="actions">
+   <button class="secondary small" data-act="notice" data-kind="saida">Saída</button>
+   <button class="secondary small" data-act="notice" data-kind="chegada">Chegada</button>
+   <button class="secondary small" data-act="notice" data-kind="jogo">Jogo</button>
+   <button class="secondary small" data-act="notice" data-kind="retorno">Retorno</button>
+  </div>
+  <p class="muted">Sem login/servidor não há envio automático para todos: o app gera o texto e abre o WhatsApp de cada responsável.</p></div>
+
+ <div class="card"><h2>🔐 PIN dos documentos e saúde</h2>
+  <p class="muted">${state.pinHash?"PIN definido. Documentos e saúde podem ser bloqueados.":"Defina um PIN para proteger documentos e saúde neste aparelho."}</p>
+  <div class="row"><input id="pinInput" type="password" inputmode="numeric" placeholder="Novo PIN">
+  <button class="noflex small" data-act="set-pin">Definir PIN</button></div>
+  <div class="actions">
+   ${state.pinHash?`<button class="secondary small" data-act="lock">Bloquear agora</button><button class="danger small" data-act="remove-pin">Remover PIN</button>`:""}
+  </div></div>
+
+ <div class="card"><h2>💾 Backup</h2>
+  <p class="muted">Baixe o backup (inclui anexos) e guarde em local seguro. Para trocar de celular, restaure o arquivo no aparelho novo.</p>
+  <div class="actions"><button data-act="backup">⬇️ Baixar backup</button>
+  <button class="secondary" data-act="restore">⬆️ Restaurar backup</button></div></div>
+
+ <div class="card"><h2>❓ Ajuda</h2>
+  <div class="item"><b>Como instalo no celular?</b><br><span class="muted">Abra o link no Chrome (Android) ou Safari (iPhone), toque em Compartilhar/Menu e “Adicionar à tela inicial”.</span></div>
+  <div class="item"><b>Funciona sem internet?</b><br><span class="muted">Depois de abrir uma vez, sim: chamada, checklist e fichas ficam salvos no aparelho.</span></div>
+  <div class="item"><b>Outra pessoa vê meus dados?</b><br><span class="muted">Não. Sem login e sem servidor: cada aparelho tem sua própria cópia. Quem abre o link começa vazio.</span></div>
+  <div class="item"><b>E se trocar de celular?</b><br><span class="muted">Baixe o backup aqui e restaure no aparelho novo.</span></div>
+ </div>`;
+}
+
+function openDialog(html){$("#dlgBody").innerHTML=html;$("#dlg").showModal();}
+function closeDialog(){$("#dlg").close();}
+function field(id,label,val,ph,type){return `<label>${label}</label><input id="${id}" type="${type||"text"}" value="${esc(val||"")}" placeholder="${esc(ph||"")}">`;}
+function athleteForm(a){
+ a=a||{};
+ openDialog(`<h2>${a.id?"Editar atleta":"Novo atleta"}</h2>
+ ${field("f_name","Nome do atleta *",a.name)}
+ <label>Equipe</label><select id="f_team">
+  ${["Esporte Clube Napoli","Projeto Jovem Esperança","Outra"].map(t=>`<option ${a.team===t?"selected":""}>${t}</option>`).join("")}</select>
+ <div class="row"><div>${field("f_position","Posição",a.position,"Ex.: volante")}</div>
+ <div>${field("f_shirt","Camisa",a.shirt)}</div><div>${field("f_seat","Poltrona",a.seat)}</div></div>
+ <div class="row"><div>${field("f_room","Quarto",a.room)}</div>
+ <div>${field("f_uniform","Tam. uniforme",a.uniformSize)}</div><div>${field("f_shoe","Chuteira nº",a.shoeSize)}</div></div>
+ ${field("f_phone","Telefone do atleta",a.phone,"86 9....","tel")}
+ ${field("f_fatherName","Nome do pai",a.fatherName)}${field("f_fatherPhone","Telefone do pai",a.fatherPhone,"","tel")}
+ ${field("f_motherName","Nome da mãe/responsável",a.motherName)}${field("f_motherPhone","Telefone da mãe/responsável",a.motherPhone,"","tel")}
+ ${field("f_emergencyName","Contato de emergência",a.emergencyName)}${field("f_emergencyPhone","Telefone de emergência",a.emergencyPhone,"","tel")}
+ <h3>Saúde</h3>
+ ${field("f_blood","Tipo sanguíneo",a.blood)}${field("f_allergies","Alergias",a.allergies)}
+ ${field("f_meds","Medicamentos",a.meds)}${field("f_healthPlan","Plano de saúde",a.healthPlan)}
+ ${field("f_restrictions","Restrições (alimentação etc.)",a.restrictions)}
+ ${field("f_healthNotes","Lesões / observações",a.healthNotes)}
+ <div class="actions"><button data-act="save-athlete" data-id="${a.id||""}">Salvar</button>
+ <button class="secondary" data-act="close-dlg">Cancelar</button></div>`);
+ bindDialog();
+}
+function tripForm(){
+ const t=state.trip;
+ openDialog(`<h2>Editar viagem</h2>
+ ${field("t_name","Nome",t.name)}
+ <div class="row"><div>${field("t_start","Início",t.start,"","date")}</div><div>${field("t_end","Fim",t.end,"","date")}</div></div>
+ ${field("t_places","Cidades",t.places)}${field("t_departure","Ida (data, hora, local)",t.departure)}
+ ${field("t_arrival","Chegada prevista",t.arrival)}${field("t_return","Retorno",t.returnInfo)}
+ ${field("t_bus","Ônibus",t.bus)}${field("t_lodging","Alojamento (nome/endereço)",t.lodging)}
+ ${field("t_hospital","Hospital próximo",t.hospital)}
+ <div class="actions"><button data-act="save-trip">Salvar</button>
+ <button class="secondary" data-act="close-dlg">Cancelar</button></div>`);
+ bindDialog();
+}
+function noticeText(kind){
+ const t=state.trip;
+ const base={saida:`Olá! A delegação ${t.name} sai ${t.departure}. Chegada prevista: ${t.arrival}. Qualquer dúvida, falem com a comissão.`,
+ chegada:`Olá! A delegação ${t.name} chegou bem a ${t.places}. Os atletas já estão no alojamento. Avisaremos os horários dos jogos.`,
+ jogo:`Olá! Hoje tem jogo da ${t.name}. Assim que terminar, mandamos o resultado por aqui. Torcida de vocês faz diferença!`,
+ retorno:`Olá! O retorno da ${t.name} será: ${t.returnInfo}. Avisaremos quando estivermos chegando.`};
+ return base[kind]||base.saida;
+}
+function noticeDialog(kind){
+ const text=noticeText(kind);
+ openDialog(`<h2>Aviso aos responsáveis</h2>
+ <textarea id="noticeText" rows="6">${esc(text)}</textarea>
+ <div class="actions"><button data-act="copy-notice">Copiar texto</button>
+ <button class="secondary" data-act="close-dlg">Fechar</button></div>
+ <h3>Enviar individual</h3>
+ ${state.athletes.filter(a=>a.motherPhone||a.fatherPhone).map(a=>`<div class="item">${esc(a.name)}
+  <a class="btn small" target="_blank" rel="noopener" href="${waLink(a.motherPhone||a.fatherPhone,text)}">WhatsApp</a></div>`).join("")||'<p class="muted">Cadastre telefones dos responsáveis para enviar individual.</p>'}`);
+ bindDialog();
+}
+function sosDialog(athleteId){
+ const a=athleteId?athlete(athleteId):null;
+ openDialog(`<h2>🚨 Emergência</h2>
+ <label>Atleta</label><select id="sosAthlete"><option value="">Selecione</option>
+ ${state.athletes.map(x=>`<option value="${x.id}" ${a&&x.id===a.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+ <div id="sosBody">${a?sosBody(a):'<p class="muted">Selecione o atleta para ver alergias, remédios e contatos.</p>'}</div>
+ <p><b>Alojamento:</b> ${esc(state.trip.lodging||"não informado")}<br>
+ <b>Hospital próximo:</b> ${esc(state.trip.hospital||"não informado")}</p>
+ <div class="actions"><a class="btn danger" href="tel:192">📞 SAMU 192</a>
+ <button class="secondary" data-act="close-dlg">Fechar</button></div>`);
+ const sel=$("#sosAthlete");sel.onchange=()=>{const x=athlete(sel.value);$("#sosBody").innerHTML=x?sosBody(x):"";};
+ bindDialog();
+}
+function sosBody(a){
+ return `<dl class="kv"><dt>Atleta</dt><dd><b>${esc(a.name)}</b> · ${esc(a.team||"")}</dd>
+ <dt>Tipo sanguíneo</dt><dd>${esc(a.blood||"—")}</dd><dt>Alergias</dt><dd><b>${esc(a.allergies||"—")}</b></dd>
+ <dt>Medicamentos</dt><dd>${esc(a.meds||"—")}</dd><dt>Plano</dt><dd>${esc(a.healthPlan||"—")}</dd></dl>
+ ${contactButtons(a.motherName,a.motherPhone,"Mãe/Responsável")}
+ ${contactButtons(a.fatherName,a.fatherPhone,"Pai")}
+ ${contactButtons(a.emergencyName,a.emergencyPhone,"Emergência")}`;
+}
+async function hashPin(pin){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("copa-sub17:"+pin));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+function blobToDataURL(blob){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob);});}
+async function exportBackup(){
+ const files=[];
+ const ids=new Set();
+ state.athletes.forEach(a=>Object.values(a.docs||{}).forEach(d=>{if(d.fileId)ids.add(d.fileId);}));
+ state.diary.forEach(d=>{if(d.photoId)ids.add(d.photoId);});
+ for(const id of ids){const rec=await fileGet(id);if(rec)files.push({id:rec.id,name:rec.name,type:rec.type,data:await blobToDataURL(rec.blob)});}
+ const blob=new Blob([JSON.stringify({app:"copa-brazukas-sub17",version:VERSION,exportedAt:new Date().toISOString(),state,files},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="backup-copa-brazukas-sub17.json";a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function importBackup(){
+ pickFile(async f=>{
+  try{
+   const data=JSON.parse(await f.text());
+   if(!data.state||!data.state.trip)throw new Error("formato");
+   if(!confirm("Restaurar este backup? Ele substitui os dados atuais deste aparelho."))return;
+   state=Object.assign(defaultState(),data.state);save();
+   for(const file of data.files||[]){
+     const blob=await(await fetch(file.data)).blob();
+     await filePut({id:file.id,name:file.name,type:file.type,blob});
+   }
+   selectedAthlete=null;view="painel";render();alert("Backup restaurado. ✅");
+  }catch(e){alert("Não consegui ler esse backup. Confira o arquivo.");}
+ });
+}
+
+function bind(){
+ document.querySelectorAll("[data-view-go]").forEach(b=>b.onclick=()=>{view=b.dataset.viewGo;render();});
+ const search=$("#search");if(search)search.oninput=()=>{searchTerm=search.value;const pos=search.selectionStart;render();const s2=$("#search");s2.focus();s2.setSelectionRange(pos,pos);};
+ document.querySelectorAll("[data-check]").forEach(c=>c.onchange=()=>{const i=state.checklist.find(x=>x.id===c.dataset.check);if(i){i.done=c.checked;save();render();}});
+ document.querySelectorAll("[data-bag]").forEach(c=>c.onchange=()=>{const a=athlete(c.dataset.id);a.bag=a.bag||{};a.bag[c.dataset.bag]=c.checked;save();render();});
+ document.querySelectorAll("[data-med]").forEach(c=>c.onchange=()=>{const m=state.meds.find(x=>x.id===c.dataset.med);if(m){m.done=c.checked;save();render();}});
+ const callSelect=$("#callSelect");if(callSelect)callSelect.onchange=()=>{callSessionId=callSelect.value;render();};
+ document.querySelectorAll("[data-lineup]").forEach(sel=>sel.onchange=()=>{const g=state.games.find(x=>x.id===sel.dataset.lineup);g.lineup=g.lineup||{};g.lineup[sel.dataset.id]=Object.assign({},g.lineup[sel.dataset.id],{role:sel.value});save();});
+ document.querySelectorAll("[data-stat]").forEach(inp=>inp.onchange=()=>{const g=state.games.find(x=>x.id===inp.dataset.game);g.lineup=g.lineup||{};const l=g.lineup[inp.dataset.id]=g.lineup[inp.dataset.id]||{};l[inp.dataset.stat]=inp.value===""?"":Number(inp.value);save();});
+ bindActions(document);
+}
+function bindDialog(){bindActions($("#dlgBody"));}
+function val(id){const el=document.getElementById(id);return el?el.value.trim():"";}
+function bindActions(root){
+ root.querySelectorAll("[data-act]").forEach(el=>{
+  el.onclick=async()=>{
+   const act=el.dataset.act,id=el.dataset.id;
+   if(act==="close-dlg")closeDialog();
+   else if(act==="new-athlete")athleteForm(null);
+   else if(act==="edit-athlete")athleteForm(athlete(id));
+   else if(act==="open-athlete"){selectedAthlete=id;render();window.scrollTo(0,0);}
+   else if(act==="back-athletes"){selectedAthlete=null;render();}
+   else if(act==="save-athlete"){
+     const name=val("f_name");if(!name){alert("Informe o nome do atleta.");return;}
+     const data={name,team:val("f_team"),position:val("f_position"),shirt:val("f_shirt"),seat:val("f_seat"),room:val("f_room"),
+      uniformSize:val("f_uniform"),shoeSize:val("f_shoe"),phone:val("f_phone"),fatherName:val("f_fatherName"),fatherPhone:val("f_fatherPhone"),
+      motherName:val("f_motherName"),motherPhone:val("f_motherPhone"),emergencyName:val("f_emergencyName"),emergencyPhone:val("f_emergencyPhone"),
+      blood:val("f_blood"),allergies:val("f_allergies"),meds:val("f_meds"),healthPlan:val("f_healthPlan"),restrictions:val("f_restrictions"),healthNotes:val("f_healthNotes")};
+     if(id){Object.assign(athlete(id),data);selectedAthlete=id;}
+     else{const a=Object.assign({id:uid(),docs:{},bag:{},cartilhaAtleta:false,cartilhaResp:false},data);state.athletes.push(a);selectedAthlete=a.id;}
+     save();closeDialog();view="atletas";render();
+   }
+   else if(act==="del-athlete"){if(confirm("Excluir este atleta e seus registros?")){state.athletes=state.athletes.filter(a=>a.id!==id);selectedAthlete=null;save();render();}}
+   else if(act==="edit-trip")tripForm();
+   else if(act==="save-trip"){Object.assign(state.trip,{name:val("t_name"),start:val("t_start"),end:val("t_end"),places:val("t_places"),departure:val("t_departure"),arrival:val("t_arrival"),returnInfo:val("t_return"),bus:val("t_bus"),lodging:val("t_lodging"),hospital:val("t_hospital")});save();closeDialog();render();}
+   else if(act==="toggle-doc"){const a=athlete(id);a.docs=a.docs||{};const d=a.docs[el.dataset.doc]=a.docs[el.dataset.doc]||{};d.ok=!d.ok;save();render();}
+   else if(act==="attach-doc"){const a=athlete(id),doc=el.dataset.doc;pickFile(async f=>{
+      if(f.size>15*1024*1024){alert("Arquivo muito grande (máx. 15 MB).");return;}
+      const fid=uid();await filePut({id:fid,name:f.name,type:f.type,blob:f});
+      a.docs=a.docs||{};const old=a.docs[doc];if(old&&old.fileId)await fileDel(old.fileId);
+      a.docs[doc]={ok:true,fileId:fid,fileName:f.name};save();render();});}
+   else if(act==="open-file")openFile(el.dataset.file);
+   else if(act==="del-file"){const a=athlete(id);const d=(a.docs||{})[el.dataset.doc];if(d&&d.fileId){await fileDel(d.fileId);delete d.fileId;delete d.fileName;save();render();}}
+   else if(act==="add-money"){const v=Number(val("moneyValue"));if(!v){alert("Informe o valor.");return;}
+     state.moneyTx.push({id:uid(),athleteId:id,date:todayISO(),value:v,type:val("moneyType"),method:val("moneyMethod"),desc:val("moneyDesc")});save();render();}
+   else if(act==="del-money"){state.moneyTx=state.moneyTx.filter(t=>t.id!==el.dataset.tx);save();render();}
+   else if(act==="new-call"){const kind=val("callKind"),title=val("callTitle")||kind;
+     const s={id:uid(),kind,title,when:new Date().toLocaleString("pt-BR"),marks:{}};state.calls.push(s);callSessionId=s.id;save();render();}
+   else if(act==="mark"){const s=state.calls.find(c=>c.id===el.dataset.call);s.marks[id]=s.marks[id]===el.dataset.mark?"":el.dataset.mark;save();render();}
+   else if(act==="del-call"){if(confirm("Excluir esta chamada?")){state.calls=state.calls.filter(c=>c.id!==el.dataset.call);callSessionId=null;save();render();}}
+   else if(act==="add-check"){const text=val("checkText");if(!text)return;state.checklist.push({id:uid(),cat:val("checkCat")||"Outros",text,done:false});save();render();}
+   else if(act==="del-check"){state.checklist=state.checklist.filter(i=>i.id!==id);save();render();}
+   else if(act==="add-rule"){const text=val("ruleText");if(!text)return;state.rules.push(text);save();render();}
+   else if(act==="del-rule"){state.rules.splice(Number(el.dataset.i),1);save();render();}
+   else if(act==="add-game"){state.games.push({id:uid(),date:val("gameDate"),time:val("gameTime"),opponent:val("gameOpponent"),place:val("gamePlace"),result:"",lineup:{}});save();render();}
+   else if(act==="save-result"){const g=state.games.find(x=>x.id===el.dataset.game);g.result=val("result-"+g.id);save();render();}
+   else if(act==="del-game"){if(confirm("Excluir este jogo?")){state.games=state.games.filter(g=>g.id!==el.dataset.game);save();render();}}
+   else if(act==="toggle-cartilha"){const a=athlete(id);if(el.dataset.who==="atleta")a.cartilhaAtleta=!a.cartilhaAtleta;else a.cartilhaResp=!a.cartilhaResp;save();render();}
+   else if(act==="copy-cartilha"){await navigator.clipboard.writeText(state.cartilha);alert("Cartilha copiada. ✅");}
+   else if(act==="edit-cartilha"){openDialog(`<h2>Editar cartilha</h2><textarea id="cartilhaText" rows="16">${esc(state.cartilha)}</textarea>
+     <div class="actions"><button data-act="save-cartilha">Salvar</button><button class="secondary" data-act="close-dlg">Cancelar</button></div>`);bindDialog();}
+   else if(act==="save-cartilha"){state.cartilha=val("cartilhaText");save();closeDialog();render();}
+   else if(act==="add-diary"){const title=val("diaryTitle");if(!title){alert("Informe o título.");return;}
+     state.diary.push({id:uid(),date:val("diaryDate")||todayISO(),title,text:val("diaryText")});save();render();}
+   else if(act==="attach-diary-photo"){const d=state.diary.find(x=>x.id===id);pickFile(async f=>{
+      if(f.size>15*1024*1024){alert("Foto muito grande (máx. 15 MB).");return;}
+      const fid=uid();await filePut({id:fid,name:f.name,type:f.type,blob:f});
+      if(d.photoId)await fileDel(d.photoId);d.photoId=fid;d.photoName=f.name;save();render();});}
+   else if(act==="share-diary"){const d=state.diary.find(x=>x.id===id);
+     await navigator.clipboard.writeText(`📸 ${state.trip.name} — ${d.title}\n${d.text}`);alert("Texto copiado para colar no WhatsApp. ✅");}
+   else if(act==="del-diary"){if(confirm("Excluir esta entrada do diário?")){state.diary=state.diary.filter(d=>d.id!==id);save();render();}}
+   else if(act==="add-med"){const text=val("medText");if(!text)return;
+     state.meds.push({id:uid(),athleteId:val("medAthlete"),date:todayISO(),text,done:false});save();render();}
+   else if(act==="notice")noticeDialog(el.dataset.kind);
+   else if(act==="copy-notice"){await navigator.clipboard.writeText(val("noticeText"));alert("Aviso copiado. ✅");}
+   else if(act==="sos")sosDialog(null);
+   else if(act==="sos-athlete")sosDialog(id);
+   else if(act==="set-pin"){const pin=val("pinInput");if(pin.length<4){alert("PIN precisa de pelo menos 4 números.");return;}
+     state.pinHash=await hashPin(pin);state.pinLocked=false;save();render();alert("PIN definido. ✅");}
+   else if(act==="lock"){state.pinLocked=true;save();render();alert("Documentos e saúde bloqueados. 🔒");}
+   else if(act==="remove-pin"){const pin=prompt("Digite o PIN atual para remover:");if(pin&&await hashPin(pin)===state.pinHash){state.pinHash="";state.pinLocked=false;save();render();}else alert("PIN incorreto.");}
+   else if(act==="unlock"){const pin=prompt("Digite o PIN:");if(pin&&await hashPin(pin)===state.pinHash){state.pinLocked=false;save();render();}else alert("PIN incorreto.");}
+   else if(act==="backup")exportBackup();
+   else if(act==="restore")importBackup();
+  };
+ });
+}
+render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+</script>
+</body>
+</html>
